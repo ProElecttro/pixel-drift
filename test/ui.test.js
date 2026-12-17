@@ -1,0 +1,10 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+
+test('control IDs are unique and do not collide with SVG symbols', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8')
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1])
+  assert.equal(ids.length, new Set(ids).size)
+  for (const [, id] of html.matchAll(/<use href="#([^"]+)"/g)) assert.ok(ids.includes(id))
+})

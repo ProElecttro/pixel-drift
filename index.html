@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f2">
+  <title>Pixel Drift — Image rearrangement studio</title>
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="preload" href="assets/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="src/style.css">
+  <script src="src/app.js" type="module"></script>
+</head>
+<body>
+  <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.4 9a2.65 2.65 0 1 1 4.3 2.1c-1.3 1-1.7 1-1.7 2.4M12 17h.01" /></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/></symbol>
+    <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M3 4v6h6m-5.7 0a8.8 8.8 0 1 1 .5 6"/></symbol>
+    <symbol id="swap" viewBox="0 0 24 24"><path d="M4 8h16l-4-4m4 12H4l4 4"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 15v4q0 1 1 1h14q1 0 1-1v-4"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 1 1 1h14q1 0 1-1v-4"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M5 5v14" stroke-width="2.7"/><path d="M9.8 13.2a1.45 1.45 0 0 1 0-2.4l8-5.5A1.4 1.4 0 0 1 20 6.5v11a1.4 1.4 0 0 1-2.2 1.2Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4.7c0-1.5 1.6-2.2 2.8-1.5L21 10.5c1.15.67 1.15 2.33 0 3L8.8 20.8C7.6 21.5 6 20.8 6 19.3Z" stroke="none" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="5" stroke-linecap="square"/></symbol>
+    <symbol id="loop" viewBox="0 0 24 24"><path d="M17 2.5l4 4-4 4m4-4H7a4 4 0 0 0-4 4V12m4 9.5-4-4 4-4m-4 4h14a4 4 0 0 0 4-4V12"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24"><path d="M9 21v-3c0-1.4.3-2 .9-2.5-4-.4-6-2-6-5.7 0-1.2.4-2.3 1.3-3.3C4.9 5.4 4.9 4.2 5.5 3c1.5 0 2.7.7 3.7 1.3a12 12 0 0 1 5.6 0C15.8 3.7 17 3 18.5 3c.6 1.2.6 2.4.3 3.5.9 1 1.3 2.1 1.3 3.3 0 3.7-2 5.3-6 5.7.6.5.9 1.1.9 2.5v3M9 19c-4 1-4.5-2-6.5-2.5"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="tune" viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/><path d="M2 7h3m6 0h11M2 17h11m6 0h3"/></symbol>
+    <symbol id="grid" viewBox="0 0 16 16" stroke="none" fill="currentColor"><path d="M1 1h4v4H1zm5 0h4v4H6zm5 0h4v4h-4zM1 6h4v4H1zm5 0h4v4H6zm5 0h4v4h-4zM1 11h4v4H1zm5 0h4v4H6zm5 0h4v4h-4z"/></symbol>
+  </svg>
+  <header>
+    <div class="container head">
+      <h1><img src="assets/mark.svg" width="34" height="34" alt="">Pixel Drift</h1>
+      <nav>
+        <button id="about"><svg><use href="#help"/></svg>How it works</button>
+        <a href="https://github.com/ProElecttro/pixel-drift" target="_blank" rel="noopener noreferrer">
+          <svg><use href="#github"/></svg> GitHub
+        </a>
+      </nav>
+    </div>
+  </header>
+  <main class="container">
+    <section id="player" aria-label="Animation preview">
+      <div class="stage">
+        <div class="badge mono"><span id="status" role="status">Loading</span></div>
+        <button id="fullscreen" class="icon" title="Expand preview" aria-label="Expand preview"><svg><use href="#expand"/></svg></button>
+        <div class="frame" hidden>
+          <canvas id="image" aria-label="Rearranged source pixels"></canvas>
+          <canvas id="points" hidden aria-hidden="true"></canvas>
+        </div>
+        <div id="loading">Mapping pixels…</div>
+        <div id="info" class="mono" hidden>
+          <span id="dimensions"></span><span><svg><use href="#grid"/></svg><span id="count"></span></span>
+        </div>
+      </div>
+      <div class="transport">
+        <button id="begin" class="icon" data-ready title="Go to start" aria-label="Go to start"><svg><use href="#back"/></svg></button>
+        <button id="toggle" data-ready title="Play (Space)" aria-label="Play"><svg><use href="#play"/></svg></button>
+        <button id="end" class="icon" data-ready title="Go to result" aria-label="Go to result"><svg><use href="#back"/></svg></button>
+        <span id="elapsed" class="mono">00:00</span>
+        <input id="timeline" type="range" min="0" max="10000" step="1" value="0" data-ready aria-label="Animation position">
+        <span id="total" class="mono">00:10</span>
+        <button id="repeat" class="icon" title="Loop playback" aria-label="Loop playback" aria-pressed="false"><svg><use href="#loop"/></svg></button>
+      </div>
+    </section>
+    <aside aria-label="Image and playback controls">
+      <section>
+        <div class="row">
+          <h2><svg><use href="#layers"/></svg>Images</h2>
+          <button id="reset"><svg><use href="#icon-reset"/></svg>Reset</button>
+        </div>
+        <div class="inputs">
+          <button class="pick" id="source" title="Choose or drop a source image" aria-label="Upload source image">
+            <span>Source</span>
+            <span class="photo"><img alt=""><span class="replace"><svg><use href="#upload"/></svg></span></span>
+          </button>
+          <button id="switch" title="Swap images" aria-label="Swap images"><svg><use href="#swap"/></svg></button>
+          <button class="pick" id="target" title="Choose or drop a target image" aria-label="Upload target image">
+            <span>Target</span>
+            <span class="photo"><img alt=""><span class="replace"><svg><use href="#upload"/></svg></span></span>
+          </button>
+        </div>
+        <input id="file" type="file" accept="image/*" hidden>
+        <button id="resolution" class="row" aria-haspopup="dialog">
+          <span>Input resolution</span>
+          <span class="value"><span id="size-label">Original</span><svg><use href="#chevron"/></svg></span>
+        </button>
+      </section>
+      <section class="motion">
+        <h2><svg><use href="#tune"/></svg>Motion</h2>
+        <div id="modes" role="group" aria-label="Motion style">
+          <button data-mode="flow" aria-pressed="true" title="Fly in soft waves"><svg viewBox="0 0 60 32"></svg>Flow</button>
+          <button data-mode="orbit" aria-pressed="false" title="Spiral into place"><svg viewBox="0 0 60 32"></svg>Orbit</button>
+          <button data-mode="swap" aria-pressed="false" title="Exchange pairs without any overlap"><svg viewBox="0 0 60 32"></svg>Swap</button>
+        </div>
+        <div class="row duration"><label for="duration">Duration</label><output class="mono" for="duration" id="seconds">10 s</output></div>
+        <input id="duration" type="range" min="2" max="30" step="1" value="10">
+      </section>
+      <button id="export" class="action" data-ready><svg><use href="#download"/></svg>Export PNG</button>
+      <button id="print" disabled aria-haspopup="dialog">
+        <canvas id="mini" aria-hidden="true"></canvas>
+        <span>Einstein portrait<small>Still from your source pixels</small></span>
+        <svg><use href="#expand"/></svg>
+      </button>
+    </aside>
+  </main>
+  <dialog id="size-view" aria-labelledby="size-title">
+    <div class="row">
+      <h2 id="size-title">Input resolution</h2>
+      <button class="icon close" aria-label="Close"><svg><use href="#x"/></svg></button>
+    </div>
+    <form id="size-form">
+      <p id="native-size"></p>
+      <div id="presets" role="group" aria-label="Resolution presets">
+        <button type="button" value="0">Original</button>
+        <button type="button" value="1024">1024</button>
+        <button type="button" value="512">512</button>
+        <button type="button" value="256">256</button>
+        <button type="button" value="128">128</button>
+        <button type="button" value="64">64</button>
+      </div>
+      <div class="row fields">
+        <label>Width (px)<input id="width" type="number" min="1" max="16384" required></label>
+        <label>Height (px)<input id="height" type="number" min="1" max="16384" required></label>
+      </div>
+      <label class="choice"><input id="locked" type="checkbox" checked>Keep source aspect ratio</label>
+      <p id="size-note" aria-live="polite"></p>
+      <div class="preferences">
+        <label class="choice"><input id="exact" type="checkbox">Require matching target size</label>
+        <p id="match-note"></p>
+        <label class="choice"><input id="result-only" type="checkbox">Target only</label>
+        <p>Show the finished arrangement immediately. You can replay it anytime.</p>
+      </div>
+      <button class="action" id="apply" type="submit">Apply resolution</button>
+    </form>
+  </dialog>
+  <dialog id="print-view" aria-labelledby="print-title">
+    <div class="row"><h2 id="print-title">Einstein portrait</h2><button class="icon close" aria-label="Close"><svg><use href="#x"/></svg></button></div>
+    <canvas id="still" aria-label="Static Einstein portrait made entirely of the original source pixels"></canvas>
+    <button id="save-print" class="action"><svg><use href="#download"/></svg>Save portrait PNG</button>
+  </dialog>
+  <dialog id="how" aria-labelledby="help-title">
+    <div class="row"><h2 id="help-title">How it works</h2><button class="icon close" aria-label="Close"><svg><use href="#x"/></svg></button></div>
+    <h3>Choose two images</h3>
+    <p>Click either thumbnail or drop a photo onto it. Source supplies all the pixels. Target gives them a new arrangement. Your images stay in this browser.</p>
+    <h3>Match light to light</h3>
+    <p>Pixel Drift pairs the darkest source pixel with the darkest target position, then works up to the brightest. A source with strong contrast makes the details easier to see.</p>
+    <h3>Set the input resolution</h3>
+    <p>Original keeps every source pixel. Smaller grids sample pixels and larger grids repeat them. The finished image uses each pixel of that grid once. Targets are center-cropped to fit unless you require an exact match.</p>
+    <h3>Watch the pixels travel</h3>
+    <p>In Flow and Orbit, pixels can cross and hide one another in flight. Swap keeps every cell occupied by trading pairs. Press Space to play or pause, or drag the timeline to inspect a frame.</p>
+    <h3>Keep the result</h3>
+    <p>Export PNG saves the finished arrangement at the selected resolution. The Einstein portrait opens a separate still made with the same pixels.</p>
+  </dialog>
+  <div id="message" role="alert" hidden></div>
+  <noscript>Enable JavaScript to run Pixel Drift.</noscript>
+</body>
+</html>
