@@ -1,3 +1,5 @@
+export const flightModes = ['flow', 'orbit', 'eclipse', 'helix', 'bloom', 'glitch', 'rain', 'fireworks']
+
 // Each vertex is one destination cell. Its two attributes point to the
 // matching source cell and carry that source pixel's unchanged RGBA bytes.
 const vertex = `#version 300 es
@@ -7,7 +9,7 @@ layout(location=0) in uint origin;
 layout(location=1) in vec4 rgba;
 uniform uvec2 size;
 uniform float progress;
-uniform bool orbit;
+uniform int effect;
 out vec4 color;
 
 vec2 cell(uint i) {
@@ -23,7 +25,7 @@ vec2 noisePair(uint i) {
 }
 
 float wave(vec2 p) {
-  if (orbit) {
+  if (effect == 1) {
     float r = length(p - 0.5);
     return clamp(r * (0.95 + r) + 0.04 * sin(12.0 * p.x + 8.0 * p.y), 0.0, 1.0);
   }
@@ -44,6 +46,61 @@ vec2 spiral(vec2 a, vec2 b, float t, float pulse, vec2 jitter) {
   return 0.5 + r * mat2(c, s, -s, c) * normalize(u);
 }
 
+const float TAU = 6.2831853;
+vec2 direction(float angle) { return vec2(cos(angle), sin(angle)); }
+
+// Each particle travels through a moving formation. Seed values depend only
+// on the destination, so pausing and seeking retrace the same flight.
+vec2 formation(vec2 a, vec2 b, vec2 seed, float t) {
+  float spin = TAU * progress;
+  float tone = dot(rgba.rgb, vec3(0.21, 0.72, 0.07));
+  vec2 q;
+  if (effect == 2) {
+    // Differential rotation folds a disc into two luminous spiral arms.
+    float r = 0.115 + 0.365 * (1.0 - tone) + 0.025 * seed.y;
+    float theta = spin * 1.7 / (r + 0.3) + 3.14159 * step(0.5, seed.x)
+                + (seed.y - 0.5) * (0.8 + 3.0 * r);
+    q = 0.5 + r * direction(theta);
+  } else if (effect == 3) {
+    float x = mix(a.x, b.x, t);
+    float theta = x * TAU * 1.6 + spin * 2.0;
+    float strand = seed.x < 0.5 ? -1.0 : 1.0;
+    if (seed.x < 0.18) {
+      strand = 2.0 * seed.y - 1.0;
+      x = floor(x * 34.0) / 34.0;
+    }
+    q = vec2(x, 0.5 + 0.305 * strand * sin(theta));
+    q += (seed - 0.5) * vec2(0.025, 0.12) * (1.0 + 0.5 * strand * cos(theta));
+  } else if (effect == 4) {
+    // Counter-rotating petal layers, with bright pixels tracing the tips.
+    float theta = TAU * seed.y;
+    float layer = step(0.5, seed.x);
+    float r = 0.055 + (0.14 + 0.27 * tone) * (0.55 + 0.45 * cos(8.0 * theta));
+    r += 0.045 * seed.x;
+    q = 0.5 + r * direction(theta + spin * (layer - 0.5) + r * sin(spin));
+  } else if (effect == 5) {
+    // Tear horizontal scanlines into bands with independent delays.
+    float row = floor(mix(a.y, b.y, t) * 48.0);
+    float shift = sin(74.0 * row + floor(progress * 26.0) * 1.7);
+    q = vec2(mix(a.x, b.x, t) + 0.41 * shift, (row + seed.x * 0.8) / 48.0);
+  } else if (effect == 6) {
+    float column = floor(a.x * 70.0);
+    float speed = 1.4 + 0.8 * cos(column * 53.0);
+    float head = fract(a.y * 0.08 + column * 0.617 + progress * speed);
+    q = vec2((column + 0.58 * seed.x) / 70.0, head - 0.55 * (1.0 - tone) * seed.y);
+  } else {
+    float group = floor(seed.x * 7.0);
+    vec2 center = vec2(0.14 + group * 0.12, 0.26 + 0.22 * cos(group * 2.7));
+    float phase = clamp((progress - 0.25 - 0.12 * sin(group * 5.1)) * 2.25, 0.0, 1.0);
+    float ray = floor(seed.y * 42.0) / 42.0;
+    float speed = 0.1 + 0.34 * fract(seed.x * 7.0);
+    q = center + speed * phase * direction(TAU * ray + group + 0.05 * tone);
+    q.y += 0.37 * phase * phase;
+  }
+  float envelope = smoothstep(0.0, 0.38, t) * (1.0 - smoothstep(0.62, 1.0, t));
+  return mix(mix(a, b, t), q, envelope);
+}
+
 void main() {
   vec2 a = cell(origin), b = cell(uint(gl_VertexID));
   vec2 seed = noisePair(uint(gl_VertexID));
@@ -53,10 +110,16 @@ void main() {
   // the interval instead of forcing every backward trip through one instant.
   if (start > end) start = end = mix(end, start, seed.x);
   float t = smoothstep(start, end + 0.18, progress);
+  if (effect >= 2) {
+    float delay = 0.12 * seed.x + 0.09 * a.y;
+    t = clamp((progress - delay) / 0.79, 0.0, 1.0);
+  }
   float pulse = 4.0 * t * (1.0 - t);
   vec2 p = mix(a, b, t);
   if (pulse > 0.0) {
-    if (orbit) {
+    if (effect >= 2) {
+      p = formation(a, b, seed, t);
+    } else if (effect == 1) {
       p = spiral(a, b, t, pulse, seed - 0.5);
     } else {
       vec2 current = vec2(0.06 * cos(8.0 * p.y + 4.0 * progress),
@@ -112,7 +175,7 @@ export function createPoints(canvas) {
   gl.depthFunc(gl.LEQUAL)
   const size = gl.getUniformLocation(program, 'size')
   const progress = gl.getUniformLocation(program, 'progress')
-  const orbit = gl.getUniformLocation(program, 'orbit')
+  const effect = gl.getUniformLocation(program, 'effect')
   const origins = gl.createBuffer()
   const colors = gl.createBuffer()
   const [maxWidth, maxHeight] = gl.getParameter(gl.MAX_VIEWPORT_DIMS)
@@ -147,7 +210,7 @@ export function createPoints(canvas) {
       return true
     },
     draw(mode, time) {
-      gl.uniform1i(orbit, mode === 'orbit' ? 1 : 0)
+      gl.uniform1i(effect, flightModes.indexOf(mode))
       gl.uniform1f(progress, time)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
       gl.drawArrays(gl.POINTS, 0, count)

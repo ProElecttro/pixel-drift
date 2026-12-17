@@ -127,6 +127,7 @@ function loadPoints() {
     button.disabled = !supported
     if (!supported) button.title = 'WebGL 2 required for this mode and image size'
   }
+  $('#surprise').hidden = !supported
   if (!supported) selectMode('swap')
 }
 
@@ -278,6 +279,25 @@ for (const button of modes) {
       const t = i * .39
       dot(30 + (4 + .68*i)*Math.cos(t), 16 + (2 + .48*i)*Math.sin(t), 1.7 + .07*i)
     }
+  } else if (style === 'helix') {
+    for (let i = 0; i < 13; i++) {
+      for (const sign of [-1, 1]) dot(6 + i*4, 16 + sign*10*Math.sin(i*.75), 2.8)
+    }
+  } else if (style === 'glitch' || style === 'rain') {
+    for (let i = 0; i < 7; i++) {
+      for (let k = 0; k < 4 + i%3; k++) {
+        if (style === 'rain') dot(12 + i*6, 2 + (i*7)%10 + k*4, 1 + .5*k)
+        else dot(7 + (i*17)%25 + k*4, 4 + i*4, 2.8)
+      }
+    }
+  } else if (style !== 'swap') {
+    for (let i = 0; i < 36; i++) {
+      const a = i * Math.PI / 18
+      const r = style === 'bloom' ? 9 + 5*Math.cos(a*6)
+        : style === 'eclipse' ? 8 + i%2*4 : 4 + Math.floor(i/12)*5
+      const theta = style === 'fireworks' ? 3*a : a
+      dot(30 + 1.4*r*Math.cos(theta), 16 + r*Math.sin(theta), 2.4)
+    }
   } else {
     for (let i = 0; i < 9; i++) {
       dot(10 + 5*i, 10, 1.65 + .26*i)
@@ -293,6 +313,15 @@ for (const button of modes) {
     selectMode(style)
     if (!busy) render(progress)
   }
+}
+
+$('#surprise').onclick = () => {
+  const choices = modes.filter(button => !button.disabled && button.dataset.mode !== mode)
+  if (!choices.length) return
+  pause()
+  selectMode(choices[Math.floor(Math.random() * choices.length)].dataset.mode)
+  render(0)
+  toggle()
 }
 
 async function save(button, bytes, name) {

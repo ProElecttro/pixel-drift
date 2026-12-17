@@ -11,8 +11,24 @@ Use Node.js 22.2 or later. Run `npm start` and open [Pixel Drift](http://127.0.0
 1. Click **Source** or drop a file onto it to supply the pixels. Click **Target** to choose the reference for the animation. The example pairs a sunset with a tiger.
 2. Choose **Input resolution**. **Original** uses the full decoded grid. Presets set the longest side. Enter a width and height for a custom grid. Turn off **Keep source aspect ratio** to change the shape.
 3. Enable **Target only** to show the finished image immediately. **Require matching target size** accepts only references with exactly the selected dimensions. Otherwise, the reference is scaled and center-cropped to the grid.
-4. Press **Play** or use the timeline. **Flow** and **Orbit** show one moving point for each source pixel. Points can overlap or leave temporary gaps while in flight. **Swap** exchanges pairs and preserves every pixel at every step. It also works without WebGL 2.
+4. Press **Play** or use the timeline. Choose **Surprise me** to play a different motion immediately. The eight flight modes draw one moving point per source pixel. Points can overlap or leave temporary gaps while in flight. **Swap** exchanges pairs and preserves every pixel at every step. It also works without WebGL 2.
 5. **Export PNG** saves the completed arrangement, even during playback. **Einstein portrait** opens a separate still made from the same working grid and has its own save button.
+
+## Motion styles
+
+| Mode | What happens |
+| --- | --- |
+| Flow | A wave carries particles across the frame. |
+| Orbit | Each pixel follows an arc around the center. |
+| Swap | Pairs trade places one column at a time. |
+| Eclipse | Two luminous arms spiral around a dark center. |
+| Helix | Pixels weave into a rotating double helix. |
+| Bloom | Petals rotate in opposite directions, with highlights at their tips. |
+| Glitch | Horizontal bands jump sideways in staggered bursts. |
+| Rain | Columns fall at different speeds. |
+| Fireworks | Seven clusters launch into starbursts and fall back into place. |
+
+Pause halfway through and switch styles to compare the formations at the same instant. The motion never changes the final PNG.
 
 ## What stays exact
 

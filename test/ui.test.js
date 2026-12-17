@@ -8,3 +8,11 @@ test('control IDs are unique and do not collide with SVG symbols', async () => {
   assert.equal(ids.length, new Set(ids).size)
   for (const [, id] of html.matchAll(/<use href="#([^"]+)"/g)) assert.ok(ids.includes(id))
 })
+
+test('all flight buttons map to distinct shader effects', async () => {
+  const { flightModes } = await import('../src/points.js')
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8')
+  const buttons = [...html.matchAll(/data-mode="([^"]+)"/g)].map(match => match[1])
+  assert.deepEqual(buttons.filter(name => name !== 'swap'), flightModes)
+  assert.equal(new Set(buttons).size, 9)
+})

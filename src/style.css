@@ -439,3 +439,18 @@ dialog p { font-size: 16px }
   .badge { top: 16px }
   #fullscreen { top: 8px }
 }
+
+#surprise { color: #a4360f; font-size: 14px; gap: 6px; padding: 5px 0 }
+#surprise:hover { color: #df4914 }
+#surprise svg { width: 17px; height: 17px; transform: rotate(12deg) }
+#modes { gap: 7px }
+#modes button { padding: 7px 0; gap: 3px; font-size: 13px }
+#modes svg { height: 25px; width: 48px }
+@media (min-width: 881px) and (max-height: 870px) {
+  #modes button { padding: 5px 0; gap: 1px }
+  #modes svg { height: 22px }
+  #player { position: sticky; top: 12px; align-self: start; height: calc(100svh - 113px) }
+  #player.expanded, #player:fullscreen { top: 0; height: 100dvh }
+  aside { gap: 14px }
+  .motion { padding-top: 14px }
+}
