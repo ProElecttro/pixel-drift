@@ -454,3 +454,27 @@ dialog p { font-size: 16px }
   aside { gap: 14px }
   .motion { padding-top: 14px }
 }
+
+#points.spatial { touch-action: none; cursor: grab }
+#points.spatial:active { cursor: grabbing }
+#view-reset {
+  bottom: 10px;
+  padding: 4px 9px;
+  z-index: 1;
+  border-radius: 6px;
+  font-size: 12px;
+  background: #292929;
+  color: #eee;
+  gap: 5px;
+}
+#view-reset svg { width: 13px; height: 13px }
+#view-reset:disabled { opacity: 1; background: transparent; color: #bbb; cursor: default }
+#view-reset:disabled svg { display: none }
+@media (max-width: 640px) {
+  #view-reset { top: 9px; bottom: auto }
+}
+@media (min-width: 881px) {
+  #modes button { padding-block: 5px; gap: 1px }
+  #modes svg { height: 21px }
+  .stage { --cap: 120px }
+}

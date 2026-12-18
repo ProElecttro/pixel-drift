@@ -1,4 +1,5 @@
-export const flightModes = ['flow', 'orbit', 'eclipse', 'helix', 'bloom', 'glitch', 'rain', 'fireworks']
+export const spatialModes = ['quantum', 'globe', 'ripple']
+export const flightModes = ['flow', 'orbit', 'eclipse', 'helix', 'bloom', 'glitch', 'rain', 'fireworks', ...spatialModes]
 
 // Each vertex is one destination cell. Its two attributes point to the
 // matching source cell and carry that source pixel's unchanged RGBA bytes.
@@ -10,6 +11,7 @@ layout(location=1) in vec4 rgba;
 uniform uvec2 size;
 uniform float progress;
 uniform int effect;
+uniform vec2 camera;
 out vec4 color;
 
 vec2 cell(uint i) {
@@ -48,6 +50,64 @@ vec2 spiral(vec2 a, vec2 b, float t, float pulse, vec2 jitter) {
 
 const float TAU = 6.2831853;
 vec2 direction(float angle) { return vec2(cos(angle), sin(angle)); }
+
+// These paths are parameterized by the image grid. Longitude takes the
+// shorter route across the seam. Latitude and height carry the picture.
+mat2 rotate2(float angle) {
+  vec2 v = direction(angle);
+  return mat2(v.x, v.y, -v.y, v.x);
+}
+
+void spatial(vec2 a, vec2 b) {
+  float t = progress;
+  float phase = TAU * t;
+  float lum = dot(rgba.rgb, vec3(0.21, 0.72, 0.07));
+  float lift = smoothstep(0.0, 0.29, t) * (1.0 - smoothstep(0.71, 1.0, t));
+  float transfer = smoothstep(0.33, 0.67, t);
+  vec2 uv = mix(a, b, transfer);
+  float longitude = TAU * (a.x + transfer * (b.x - a.x - round(b.x - a.x)));
+  vec3 p;
+
+  if (effect == 8) {
+    // A (2,3) torus knot. Each image column forms a cross-section.
+    float u = longitude + phase * 0.67;
+    float v = TAU * uv.y + u * 3.0 - phase;
+    vec2 axis = direction(2.0 * u);
+    vec2 bend = direction(3.0 * u);
+    float standing = cos(6.0 * u) * sin(2.0 * phase);
+    float tube = 0.050 + 0.030 * lum + 0.013 * standing;
+    vec2 section = tube * direction(v);
+    p = vec3(axis * (0.25 + 0.105 * bend.x + section.x),
+             0.145 * bend.y + section.y);
+    p.yz = rotate2(0.65 * sin(phase + 0.6)) * p.yz;
+    p.xy = rotate2(-phase * 0.5) * p.xy;
+  } else if (effect == 9) {
+    float angle = longitude - 3.14159 + (t - 0.5) * TAU * 1.6;
+    float latitude = (uv.y - 0.5) * 3.14159;
+    float radius = 0.365 + 0.055 * lum;
+    p = radius * vec3(cos(latitude) * sin(angle), sin(latitude), cos(latitude) * cos(angle));
+    p.xy = rotate2(-0.32) * p.xy;
+  } else {
+    // Two expanding wave fronts interfere across a relief map.
+    vec2 xy = uv - 0.5;
+    vec2 focus = vec2(0.22, 0.06);
+    float waves = sin(31.0 * length(xy + focus) - phase * 3.0)
+                + sin(31.0 * length(xy - focus) - phase * 3.0);
+    p = vec3(0.61 * xy, 0.052 * waves + 0.14 * (lum - 0.5));
+    p.xy = rotate2(phase * 0.8) * p.xy;
+    p.yz = rotate2(0.94) * p.yz;
+  }
+
+  p.xz = rotate2(camera.x) * p.xz;
+  p.yz = rotate2(camera.y) * p.yz;
+  vec2 grid = vec2(size);
+  vec2 aspect = grid / min(grid.x, grid.y);
+  vec3 world = mix(vec3((uv - 0.5) * aspect, 0.0), p, lift);
+  float w = 1.0 - world.z / 1.55;
+  gl_Position = vec4(2.0 * world.xy / aspect * vec2(1.0, -1.0), -world.z, w);
+  gl_PointSize = max(1.0, (1.0 + 0.25 * lift) / w);
+  color = rgba;
+}
 
 // Each particle travels through a moving formation. Seed values depend only
 // on the destination, so pausing and seeking retrace the same flight.
@@ -103,6 +163,7 @@ vec2 formation(vec2 a, vec2 b, vec2 seed, float t) {
 
 void main() {
   vec2 a = cell(origin), b = cell(uint(gl_VertexID));
+  if (effect >= 8) { spatial(a, b); return; }
   vec2 seed = noisePair(uint(gl_VertexID));
   float start = 0.77 * wave(a) + 0.05 * seed.x;
   float end = 0.77 * wave(b) + 0.05 * seed.y;
@@ -175,6 +236,7 @@ export function createPoints(canvas) {
   gl.depthFunc(gl.LEQUAL)
   const size = gl.getUniformLocation(program, 'size')
   const progress = gl.getUniformLocation(program, 'progress')
+  const camera = gl.getUniformLocation(program, 'camera')
   const effect = gl.getUniformLocation(program, 'effect')
   const origins = gl.createBuffer()
   const colors = gl.createBuffer()
@@ -209,7 +271,8 @@ export function createPoints(canvas) {
       count = from.length
       return true
     },
-    draw(mode, time) {
+    draw(mode, time, view) {
+      gl.uniform2fv(camera, view)
       gl.uniform1i(effect, flightModes.indexOf(mode))
       gl.uniform1f(progress, time)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)

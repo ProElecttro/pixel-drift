@@ -13,6 +13,6 @@ test('all flight buttons map to distinct shader effects', async () => {
   const { flightModes } = await import('../src/points.js')
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8')
   const buttons = [...html.matchAll(/data-mode="([^"]+)"/g)].map(match => match[1])
-  assert.deepEqual(buttons.filter(name => name !== 'swap'), flightModes)
-  assert.equal(new Set(buttons).size, 9)
+  assert.deepEqual(buttons.filter(name => name !== 'swap').sort(), [...flightModes].sort())
+  assert.equal(new Set(buttons).size, 12)
 })

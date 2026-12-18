@@ -1,6 +1,6 @@
 import { arrange, paint } from './images.js'
 import { makeSwaps } from './pixels.js'
-import { createPoints } from './points.js'
+import { createPoints, spatialModes } from './points.js'
 import { encodePNG } from './png.js'
 import { defaults, editResolution, showResolution } from './settings.js'
 
@@ -15,7 +15,27 @@ let gpu = createPoints(points)
 let images = demo
 let settings = defaults
 let composition, swaps, activeUpload, toastTimer
-let mode = 'flow'
+let mode = 'quantum'
+const camera = new Float32Array(2)
+let drag
+
+points.onpointerdown = event => {
+  if (!spatialModes.includes(mode) || !event.isPrimary) return
+  points.setPointerCapture(event.pointerId)
+  drag = { x: event.clientX, y: event.clientY, yaw: camera[0], pitch: camera[1] }
+}
+points.onpointermove = event => {
+  if (!drag || !points.hasPointerCapture(event.pointerId)) return
+  const scale = Math.PI / Math.max(1, Math.min(points.clientWidth, points.clientHeight))
+  camera[0] = drag.yaw - (event.clientX - drag.x) * scale
+  camera[1] = drag.pitch - (event.clientY - drag.y) * scale
+  if (!playing) render(progress)
+}
+points.onlostpointercapture = () => { drag = null }
+$('#view-reset').onclick = () => {
+  camera.fill(0)
+  render(progress)
+}
 let progress = 0
 let busy = false
 let playing = false
@@ -71,12 +91,17 @@ function render(t) {
   const { width, height, source, result, from } = composition
   const endpoint = progress === 0 || progress === 1
   const flight = mode !== 'swap' && !endpoint
+  const spatial = flight && spatialModes.includes(mode)
+  points.classList.toggle('spatial', spatial)
+  $('#view-reset').hidden = !spatial
+  $('#view-reset').disabled = !camera[0] && !camera[1]
+  $('#view-reset').lastChild.textContent = $('#view-reset').disabled ? 'Drag to rotate' : 'Reset view'
   flat.hidden = flight
   points.hidden = !flight
   if (endpoint) {
     paint(flat, composition, progress ? result : source)
   } else if (flight) {
-    gpu.draw(mode, progress)
+    gpu.draw(mode, progress, camera)
   } else {
     if (!swaps) {
       swaps = makeSwaps(from, width, height)
@@ -114,6 +139,7 @@ function toggle() {
 }
 
 function selectMode(name) {
+  camera.fill(0)
   mode = name
   for (const button of modes) button.setAttribute('aria-pressed', button.dataset.mode === mode)
 }
@@ -244,7 +270,7 @@ $('#resolution').onclick = () => {
   editResolution(composition, settings, options => prepare(images, options))
 }
 $('#reset').onclick = () => {
-  selectMode('flow')
+  selectMode('quantum')
   duration.value = '10'
   loop = false
   $('#repeat').setAttribute('aria-pressed', 'false')
@@ -270,7 +296,22 @@ for (const button of modes) {
   function dot(x, y, size) {
     dots += '<rect x="' + (x - size/2) + '" y="' + (y - size/2) + '" width="' + size + '" height="' + size + '"/>'
   }
-  if (style === 'flow') {
+  if (style === 'quantum') {
+    for (let i = 0; i < 42; i++) {
+      const t = Math.PI * i / 21
+      const r = 10 + 4 * Math.cos(3*t)
+      dot(30 + 1.42*r*Math.cos(2*t), 16 + r*Math.sin(2*t), 2.4 + Math.sin(3*t))
+    }
+  } else if (style === 'globe') {
+    for (let row = -2; row <= 2; row++) {
+      const t = row * 0.59
+      for (let i = -3; i <= 3; i++) dot(30 + 14*Math.cos(t)*Math.sin(i*.5), 16 + 14*Math.sin(t), 3 - .35*Math.abs(i))
+    }
+  } else if (style === 'ripple') {
+    for (let row = -1; row <= 1; row++) {
+      for (let i = 0; i < 12; i++) dot(8 + i*4, 16 + row*6 + 5*Math.sin(i*1.05 + row*.65), 2.8)
+    }
+  } else if (style === 'flow') {
     for (let i = 0; i < 10; i++) {
       for (let j = -1; j <= 1; j++) dot(7.5 + i*5, 16 + j*5.4 + 6*Math.sin(.65*i + .3*j), 1.5 + i*.22)
     }
